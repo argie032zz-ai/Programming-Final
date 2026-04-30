@@ -66,7 +66,7 @@ public class GWAPanel extends JPanel {
         p.setBackground(BG_DARK);
         p.setBorder(new EmptyBorder(0, 0, 18, 0));
 
-        JLabel icon = new JLabel("🎓");
+        JLabel icon = new JLabel("\uD83C\uDF93");
         icon.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 24));
 
         JLabel title = new JLabel("GWA Calculator");

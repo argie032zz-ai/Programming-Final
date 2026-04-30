@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class GWAPanel extends JPanel {
+    //colors
     private static final Color BG_DARK = new Color(18, 20, 30);
     private static final Color BG_PANEL = new Color(26, 30, 46);
     private static final Color BG_INPUT = new Color(36, 41, 62);
@@ -19,6 +20,7 @@ public class GWAPanel extends JPanel {
     private static final Color ROW_ALT = new Color(32, 37, 56);
     private static final Color BORDER_COLOR = new Color(50, 58, 90);
 
+    //fonts
     private static final Font FONT_TITLE = new Font("Segoe UI", Font.BOLD, 22);
     private static final Font FONT_LABEL = new Font("Segoe UI", Font.PLAIN, 13);
     private static final Font FONT_BOLD = new Font("Segoe UI", Font.BOLD, 13);
@@ -26,12 +28,12 @@ public class GWAPanel extends JPanel {
     private static final Font FONT_GWA = new Font("Segoe UI", Font.BOLD, 30);
     private static final Font FONT_BTN = new Font("Segoe UI", Font.BOLD, 12);
 
-    //input field
+    //input fields
     private JTextField subjectNameField;
     private JTextField unitsField;
     private JTextField gradeField;
 
-    //button
+    //buttons
     private JButton addButton;
     private JButton removeButton;
     private JButton clearButton;
@@ -83,9 +85,15 @@ public class GWAPanel extends JPanel {
 
     //center [input form ug table]
     private JPanel buildCenterPanel() {
-        JPanel p = new JPanel(new BorderLayout(0, 14));
+        JPanel p = new JPanel(new BorderLayout(0, 10));
         p.setBackground(BG_DARK);
-        p.add(buildInputPanel(), BorderLayout.NORTH);
+
+        JPanel top = new JPanel(new BorderLayout(0, 10));
+        top.setBackground(BG_DARK);
+        top.add(buildInputPanel(), BorderLayout.CENTER);
+        top.add(buildButtonBar(), BorderLayout.SOUTH);
+
+        p.add(top, BorderLayout.NORTH);
         p.add(buildTablePanel(), BorderLayout.CENTER);
         return p;
     }
@@ -122,26 +130,25 @@ public class GWAPanel extends JPanel {
         gc.gridx = 2; gc.weightx = 0.15; card.add(gradeField, gc);
         gc.gridx = 3; gc.weightx = 0.2;  card.add(addButton, gc);
 
-        //action button
-        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        btnRow.setBackground(BG_PANEL);
-        removeButton = makeButton("Remove Selected", DANGER, Color.WHITE);
-        clearButton  = makeButton("Clear All", BG_INPUT, TEXT_MUTED);
-        btnRow.add(clearButton);
-        btnRow.add(removeButton);
-
-        gc.gridy = 2; gc.gridx = 0; gc.gridwidth = 4; gc.weightx = 1.0;
-        card.add(btnRow, gc);
-
-        //wire listeners
+        //wire ug listener
         addButton.addActionListener(e -> handleAdd());
-        removeButton.addActionListener(e -> handleRemove());
-        clearButton.addActionListener(e -> handleClear());
-
-        //allow pressing Enter to add
         gradeField.addActionListener(e -> handleAdd());
 
         return card;
+    }
+
+    private JPanel buildButtonBar() {
+        removeButton = makeButton("Remove Selected", DANGER, Color.WHITE);
+        clearButton = makeButton("Clear All", BG_INPUT, TEXT_MUTED);
+
+        removeButton.addActionListener(e -> handleRemove());
+        clearButton.addActionListener(e -> handleClear());
+
+        JPanel bar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        bar.setBackground(BG_DARK);
+        bar.add(clearButton);
+        bar.add(removeButton);
+        return bar;
     }
 
     private JPanel buildTablePanel() {
@@ -177,7 +184,7 @@ public class GWAPanel extends JPanel {
         //gwa block
         JPanel gwaBlock = new JPanel(new BorderLayout(0, 2));
         gwaBlock.setBackground(BG_PANEL);
-        gwaValueLabel = new JLabel("—");
+        gwaValueLabel = new JLabel("...");
         gwaValueLabel.setFont(FONT_GWA);
         gwaValueLabel.setForeground(ACCENT);
         JLabel gwaLbl = makeLabel("GWA");
@@ -272,8 +279,7 @@ public class GWAPanel extends JPanel {
             tableModel.setValueAt(i + 1, i, 0);
         refreshGWA();
     }
-    
-    
+
     private void handleClear() {
         if (subjects.isEmpty()) return;
         int confirm = JOptionPane.showConfirmDialog(this,
@@ -286,7 +292,7 @@ public class GWAPanel extends JPanel {
         }
     }
 
-    private void refreshGWA(){
+    private void refreshGWA() {
         int n = subjects.size();
         subjectCountLabel.setText(String.valueOf(n));
 
@@ -340,13 +346,13 @@ public class GWAPanel extends JPanel {
             new LineBorder(BORDER_COLOR, 1, true),
             new EmptyBorder(6, 10, 6, 10)
         ));
-        tf.setPreferredSize(new Dimension(0, 36));
+        tf.setPreferredSize(new Dimension(100, 36));
         return tf;
     }
 
     private JButton makeButton(String text, Color bg, Color fg) {
         JButton btn = new JButton(text) {
-            @Override protected void paintComponent(Graphics g){
+            @Override protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g2.setColor(getModel().isRollover() ? bg.brighter() : bg);
@@ -355,7 +361,6 @@ public class GWAPanel extends JPanel {
                 super.paintComponent(g);
             }
         };
-
         btn.setFont(FONT_BTN);
         btn.setForeground(fg);
         btn.setBackground(bg);
@@ -364,8 +369,7 @@ public class GWAPanel extends JPanel {
         btn.setBorderPainted(false);
         btn.setFocusPainted(false);
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        btn.setBorder(new EmptyBorder(8, 16, 8, 16));
-        btn.setPreferredSize(new Dimension(0, 36));
+        btn.setBorder(new EmptyBorder(8, 18, 8, 18));
         return btn;
     }
 

@@ -184,7 +184,7 @@ public class GWAPanel extends JPanel {
         //gwa block
         JPanel gwaBlock = new JPanel(new BorderLayout(0, 2));
         gwaBlock.setBackground(BG_PANEL);
-        gwaValueLabel = new JLabel("...");
+        gwaValueLabel = new JLabel("0");
         gwaValueLabel.setFont(FONT_GWA);
         gwaValueLabel.setForeground(ACCENT);
         JLabel gwaLbl = makeLabel("GWA");
@@ -297,7 +297,7 @@ public class GWAPanel extends JPanel {
         subjectCountLabel.setText(String.valueOf(n));
 
         if (n == 0) {
-            gwaValueLabel.setText("—");
+            gwaValueLabel.setText("0");
             gwaValueLabel.setForeground(ACCENT);
             totalUnitsLabel.setText("0");
             return;

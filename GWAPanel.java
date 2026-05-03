@@ -1,8 +1,13 @@
 import javax.swing.*;
 import javax.swing.border.*;
+import javax.swing.filechooser.*;
 import javax.swing.table.*;
 import java.awt.*;
 import java.awt.event.*;
+import java.io.*;
+import java.nio.file.*;
+import java.time.*;
+import java.time.format.*;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -37,6 +42,8 @@ public class GWAPanel extends JPanel {
     private JButton addButton;
     private JButton removeButton;
     private JButton clearButton;
+    private JButton saveButton;
+    private JButton loadButton;
 
     //table
     private JTable subjectTable;
@@ -140,12 +147,18 @@ public class GWAPanel extends JPanel {
     private JPanel buildButtonBar() {
         removeButton = makeButton("Remove Selected", DANGER, Color.WHITE);
         clearButton = makeButton("Clear All", BG_INPUT, TEXT_MUTED);
+        saveButton = makeButton("Save", new Color(52, 73, 55), new Color(144, 238, 144));
+        loadButton = makeButton("Load", new Color(45, 55, 80), ACCENT);
 
         removeButton.addActionListener(e -> handleRemove());
         clearButton.addActionListener(e -> handleClear());
+        saveButton.addActionListener(e -> handleSave());
+        loadButton.addActionListener(e -> handleLoad());
 
         JPanel bar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         bar.setBackground(BG_DARK);
+        bar.add(loadButton);
+        bar.add(saveButton);
         bar.add(clearButton);
         bar.add(removeButton);
         return bar;
@@ -290,6 +303,128 @@ public class GWAPanel extends JPanel {
             tableModel.setRowCount(0);
             refreshGWA();
         }
+    }
+
+    private void handleSave() {
+        if (subjects.isEmpty()) {
+            showError("Nothing to save! Add some subjects first.");
+            return;
+        }
+
+        JFileChooser fc = new JFileChooser();
+        fc.setDialogTitle("Save GWA Data");
+        fc.setFileFilter(new FileNameExtensionFilter("Text Files (*.txt)", "txt"));
+        fc.setSelectedFile(new File("gwa_data.txt"));
+
+        if (fc.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) return;
+
+        File file = fc.getSelectedFile();
+        if (!file.getName().toLowerCase().endsWith(".txt"))
+            file = new File(file.getAbsolutePath() + ".txt");
+
+        try (PrintWriter pw = new PrintWriter(new FileWriter(file))) {
+            // Header
+            pw.println("# GWA Calculator Save File");
+            pw.println("# Saved: " + LocalDateTime.now()
+                .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+            pw.println("# Format: SubjectName|Units|Grade");
+            pw.println();
+
+            for (Subject s : subjects)
+                pw.printf("%s|%.0f|%.2f%n", s.getName(), s.getUnits(), s.getGrade());
+
+            pw.println();
+            // Summary footer
+            double totalUnits    = subjects.stream().mapToDouble(Subject::getUnits).sum();
+            double totalWeighted = subjects.stream().mapToDouble(Subject::getWeightedGrade).sum();
+            double gwa           = totalWeighted / totalUnits;
+            pw.println("# --- Summary ---");
+            pw.printf("# Subjects   : %d%n", subjects.size());
+            pw.printf("# Total Units: %.0f%n", totalUnits);
+            pw.printf("# GWA        : %.4f%n", gwa);
+
+            JOptionPane.showMessageDialog(this,
+                "Saved to:\n" + file.getAbsolutePath(),
+                "Saved", JOptionPane.INFORMATION_MESSAGE);
+
+        } catch (IOException ex) {
+            showError("Could not save file:\n" + ex.getMessage());
+        }
+    }
+
+    private void handleLoad() {
+        JFileChooser fc = new JFileChooser();
+        fc.setDialogTitle("Load GWA Data");
+        fc.setFileFilter(new FileNameExtensionFilter("Text Files (*.txt)", "txt"));
+
+        if (fc.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
+
+        File file = fc.getSelectedFile();
+        List<Subject> loaded = new ArrayList<>();
+
+        try (BufferedReader br = new BufferedReader(new FileReader(file))) {
+            String line;
+            int lineNum = 0;
+            while ((line = br.readLine()) != null) {
+                lineNum++;
+                line = line.trim();
+                if (line.isEmpty() || line.startsWith("#")) continue;
+
+                String[] parts = line.split("\\|");
+                if (parts.length != 3) {
+                    showError("Bad format on line " + lineNum + ":\n\"" + line
+                        + "\"\nExpected: SubjectName|Units|Grade");
+                    return;
+                }
+
+                String name  = parts[0].trim();
+                double units, grade;
+                try { units = Double.parseDouble(parts[1].trim()); }
+                catch (NumberFormatException e) {
+                    showError("Invalid units on line " + lineNum + ": \"" + parts[1] + "\""); return;
+                }
+                try { grade = Double.parseDouble(parts[2].trim()); }
+                catch (NumberFormatException e) {
+                    showError("Invalid grade on line " + lineNum + ": \"" + parts[2] + "\""); return;
+                }
+
+                loaded.add(new Subject(name, units, grade));
+            }
+        } catch (IOException ex) {
+            showError("Could not read file:\n" + ex.getMessage());
+            return;
+        }
+
+        if (loaded.isEmpty()) {
+            showError("No valid subject data found in the file.");
+            return;
+        }
+
+        // Confirm if current data will be replaced
+        if (!subjects.isEmpty()) {
+            int confirm = JOptionPane.showConfirmDialog(this,
+                "This will replace your current " + subjects.size() + " subject(s).\nContinue?",
+                "Replace Current Data?", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            if (confirm != JOptionPane.YES_OPTION) return;
+        }
+
+        subjects.clear();
+        tableModel.setRowCount(0);
+        for (Subject s : loaded) {
+            subjects.add(s);
+            tableModel.addRow(new Object[]{
+                subjects.size(),
+                s.getName(),
+                String.format("%.0f", s.getUnits()),
+                String.format("%.2f", s.getGrade()),
+                String.format("%.2f", s.getWeightedGrade())
+            });
+        }
+        refreshGWA();
+
+        JOptionPane.showMessageDialog(this,
+            "Loaded " + loaded.size() + " subject(s) from:\n" + file.getName(),
+            "Loaded", JOptionPane.INFORMATION_MESSAGE);
     }
 
     private void refreshGWA() {
